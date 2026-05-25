@@ -1,0 +1,232 @@
+{% extends 'base.html' %}
+
+{% block title %}TODO List - KanbanFlow{% endblock %}
+
+{% block content %}
+<div class="board-header">
+    <div>
+        <h1>TODO List View</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">View, search, filter, and sort tasks in a structured tabular format.</p>
+    </div>
+    <button class="btn btn-primary" data-toggle="modal" data-target="add-task-modal">
+        <span class="btn-icon">＋</span> Add Task
+    </button>
+</div>
+
+<!-- Filter Bar -->
+<div class="list-filter-bar">
+    <form action="{{ url_for('list_view') }}" method="GET" class="search-form" id="filter-form">
+        <span class="search-icon">🔍</span>
+        <input type="text" name="q" class="search-input" placeholder="Search tasks by title or description..." value="{{ search_query }}">
+    </form>
+    
+    <div class="filters-group">
+        <!-- Priority Filter -->
+        <select name="priority" class="filter-select" form="filter-form" onchange="document.getElementById('filter-form').submit()">
+            <option value="all" {% if priority_filter == 'all' or not priority_filter %}selected{% endif %}>All Priorities</option>
+            <option value="low" {% if priority_filter == 'low' %}selected{% endif %}>Low Priority</option>
+            <option value="medium" {% if priority_filter == 'medium' %}selected{% endif %}>Medium Priority</option>
+            <option value="high" {% if priority_filter == 'high' %}selected{% endif %}>High Priority</option>
+        </select>
+        
+        <!-- Sorting -->
+        <select name="sort" class="filter-select" form="filter-form" onchange="document.getElementById('filter-form').submit()">
+            <option value="created_at" {% if sort_by == 'created_at' %}selected{% endif %}>Date Created</option>
+            <option value="due_date" {% if sort_by == 'due_date' %}selected{% endif %}>Due Date</option>
+            <option value="priority" {% if sort_by == 'priority' %}selected{% endif %}>Priority Level</option>
+        </select>
+        
+        {% if search_query or (priority_filter and priority_filter != 'all') or sort_by != 'created_at' %}
+            <a href="{{ url_for('list_view') }}" class="btn btn-secondary" style="padding: 0.6rem 1rem;">Clear</a>
+        {% endif %}
+    </div>
+</div>
+
+<!-- List Table -->
+<div class="list-table-container">
+    {% if tasks %}
+        <table class="list-table">
+            <thead>
+                <tr>
+                    <th style="width: 50px; text-align: center;">Done</th>
+                    <th>Task Details</th>
+                    <th style="width: 120px;">Priority</th>
+                    <th style="width: 140px;">Due Date</th>
+                    <th style="width: 140px;">Status</th>
+                    <th style="width: 120px; text-align: right;">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                    <tr class="{% if task.status == 'done' %}completed-row{% endif %}">
+                        <td style="text-align: center; vertical-align: middle;">
+                            {% if task.status != 'done' %}
+                                <form action="{{ url_for('complete', task_id=task.id) }}" method="POST" style="margin: 0;">
+                                    <input type="checkbox" class="list-task-checkbox" onchange="this.form.submit()" title="Mark Completed">
+                                </form>
+                            {% else %}
+                                <form action="{{ url_for('edit_task', task_id=task.id) }}" method="POST" style="margin: 0;">
+                                    <!-- Keep existing parameters but set status to todo -->
+                                    <input type="hidden" name="title" value="{{ task.title }}">
+                                    <input type="hidden" name="description" value="{{ task.description or '' }}">
+                                    <input type="hidden" name="status" value="todo">
+                                    <input type="hidden" name="priority" value="{{ task.priority }}">
+                                    <input type="hidden" name="due_date" value="{{ task.due_date or '' }}">
+                                    <input type="checkbox" class="list-task-checkbox" checked onchange="this.form.submit()" title="Mark Incomplete">
+                                </form>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <div class="list-task-title">{{ task.title }}</div>
+                            {% if task.description %}
+                                <div class="list-task-desc">{{ task.description }}</div>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="badge badge-{{ task.priority }}">{{ task.priority|capitalize }}</span>
+                        </td>
+                        <td>
+                            {% if task.due_date %}
+                                {% set is_overdue = task.status != 'done' and task.due_date < current_date %}
+                                <span class="badge badge-date {% if is_overdue %}overdue{% endif %}">
+                                    📅 {{ task.due_date }}
+                                </span>
+                            {% else %}
+                                <span style="color: var(--text-secondary); font-size: 0.85rem;">No date</span>
+                            {% endif %}
+                        </td>
+                        <td>
+                            <span class="status-indicator status-{{ task.status }}">
+                                {% if task.status == 'todo' %}To Do
+                                {% elif task.status == 'inprogress' %}In Progress
+                                {% else %}Done
+                                {% endif %}
+                            </span>
+                        </td>
+                        <td style="text-align: right;">
+                            <div class="task-actions" style="justify-content: flex-end;">
+                                <button type="button" class="action-btn btn-edit" 
+                                        data-toggle="modal" 
+                                        data-target="edit-task-modal"
+                                        data-id="{{ task.id }}"
+                                        data-title="{{ task.title }}"
+                                        data-description="{{ task.description or '' }}"
+                                        data-status="{{ task.status }}"
+                                        data-priority="{{ task.priority }}"
+                                        data-due-date="{{ task.due_date or '' }}"
+                                        title="Edit Task">✎</button>
+                                        
+                                <form action="{{ url_for('delete', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this task?');">
+                                    <button type="submit" class="action-btn btn-delete" title="Delete Task">🗑</button>
+                                </form>
+                            </div>
+                        </td>
+                    </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <div class="empty-state">
+            <div class="empty-icon">🔍</div>
+            <h3>No tasks found</h3>
+            <p style="margin-top: 0.5rem; font-size: 0.95rem;">Try adjusting your filters or search query.</p>
+        </div>
+    {% endif %}
+</div>
+
+<!-- ---------------------------------------------------- -->
+<!-- Add Task Modal -->
+<!-- ---------------------------------------------------- -->
+<div class="modal" id="add-task-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Create New Task</h2>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="{{ url_for('add_task') }}" method="POST">
+            <div class="form-group">
+                <label for="add-title" class="form-label">Task Title <span style="color: var(--danger);">*</span></label>
+                <input type="text" id="add-title" name="title" class="form-control" placeholder="e.g. Design user database schema" required>
+            </div>
+            <div class="form-group">
+                <label for="add-description" class="form-label">Description</label>
+                <textarea id="add-description" name="description" class="form-control" placeholder="Briefly describe the goals of this task..."></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                <div class="form-group">
+                    <label for="add-priority" class="form-label">Priority</label>
+                    <select id="add-priority" name="priority" class="form-control">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="add-status" class="form-label">Status</label>
+                    <select id="add-status" name="status" class="form-control">
+                        <option value="todo" selected>To Do</option>
+                        <option value="inprogress">In Progress</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="add-due-date" class="form-label">Due Date</label>
+                <input type="date" id="add-due-date" name="due_date" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ---------------------------------------------------- -->
+<!-- Edit Task Modal -->
+<!-- ---------------------------------------------------- -->
+<div class="modal" id="edit-task-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Edit Task</h2>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="" method="POST">
+            <div class="form-group">
+                <label for="edit-title" class="form-label">Task Title <span style="color: var(--danger);">*</span></label>
+                <input type="text" id="edit-title" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-description" class="form-label">Description</label>
+                <textarea id="edit-description" name="description" class="form-control"></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                <div class="form-group">
+                    <label for="edit-priority" class="form-label">Priority</label>
+                    <select id="edit-priority" name="priority" class="form-control">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-status" class="form-label">Status</label>
+                    <select id="edit-status" name="status" class="form-control">
+                        <option value="todo">To Do</option>
+                        <option value="inprogress">In Progress</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="edit-due-date" class="form-label">Due Date</label>
+                <input type="date" id="edit-due-date" name="due_date" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

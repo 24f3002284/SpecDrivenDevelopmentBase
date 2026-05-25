@@ -1,0 +1,176 @@
+{% extends 'base.html' %}
+
+{% block title %}Kanban Board - KanbanFlow{% endblock %}
+
+{% block content %}
+<div class="board-header">
+    <div>
+        <h1>Project Board</h1>
+        <p style="color: var(--text-secondary); margin-top: 0.25rem;">Manage, organize, and drag-and-drop tasks to update their progress.</p>
+    </div>
+    <button class="btn btn-primary" data-toggle="modal" data-target="add-task-modal">
+        <span class="btn-icon">＋</span> Add Task
+    </button>
+</div>
+
+<!-- Kanban Grid -->
+<div class="kanban-grid">
+    
+    <!-- TO DO Column -->
+    <div class="kanban-column" data-status="todo">
+        <div class="column-header">
+            <h3 class="column-title">
+                <span style="color: var(--accent);">●</span> To Do
+            </h3>
+            <span class="task-count">{{ todo_tasks|length }}</span>
+        </div>
+        <div class="task-list">
+            {% for task in todo_tasks %}
+                {% include 'partials/task_card.html' %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">📭</div>
+                    <p style="font-size: 0.9rem;">No tasks here</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- IN PROGRESS Column -->
+    <div class="kanban-column" data-status="inprogress">
+        <div class="column-header">
+            <h3 class="column-title">
+                <span style="color: var(--warning);">●</span> In Progress
+            </h3>
+            <span class="task-count">{{ inprogress_tasks|length }}</span>
+        </div>
+        <div class="task-list">
+            {% for task in inprogress_tasks %}
+                {% include 'partials/task_card.html' %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">⚙️</div>
+                    <p style="font-size: 0.9rem;">No tasks in progress</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- DONE Column -->
+    <div class="kanban-column" data-status="done">
+        <div class="column-header">
+            <h3 class="column-title">
+                <span style="color: var(--success);">●</span> Done
+            </h3>
+            <span class="task-count">{{ done_tasks|length }}</span>
+        </div>
+        <div class="task-list">
+            {% for task in done_tasks %}
+                {% include 'partials/task_card.html' %}
+            {% else %}
+                <div class="empty-state">
+                    <div class="empty-icon">🎉</div>
+                    <p style="font-size: 0.9rem;">No completed tasks</p>
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+
+</div>
+
+<!-- ---------------------------------------------------- -->
+<!-- Add Task Modal -->
+<!-- ---------------------------------------------------- -->
+<div class="modal" id="add-task-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Create New Task</h2>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="{{ url_for('add_task') }}" method="POST">
+            <div class="form-group">
+                <label for="add-title" class="form-label">Task Title <span style="color: var(--danger);">*</span></label>
+                <input type="text" id="add-title" name="title" class="form-control" placeholder="e.g. Design user database schema" required>
+            </div>
+            <div class="form-group">
+                <label for="add-description" class="form-label">Description</label>
+                <textarea id="add-description" name="description" class="form-control" placeholder="Briefly describe the goals of this task..."></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                <div class="form-group">
+                    <label for="add-priority" class="form-label">Priority</label>
+                    <select id="add-priority" name="priority" class="form-control">
+                        <option value="low">Low</option>
+                        <option value="medium" selected>Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="add-status" class="form-label">Status</label>
+                    <select id="add-status" name="status" class="form-control">
+                        <option value="todo" selected>To Do</option>
+                        <option value="inprogress">In Progress</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="add-due-date" class="form-label">Due Date</label>
+                <input type="date" id="add-due-date" name="due_date" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Create Task</button>
+            </div>
+        </form>
+    </div>
+</div>
+
+<!-- ---------------------------------------------------- -->
+<!-- Edit Task Modal -->
+<!-- ---------------------------------------------------- -->
+<div class="modal" id="edit-task-modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2 class="modal-title">Edit Task</h2>
+            <button class="modal-close">&times;</button>
+        </div>
+        <form action="" method="POST">
+            <div class="form-group">
+                <label for="edit-title" class="form-label">Task Title <span style="color: var(--danger);">*</span></label>
+                <input type="text" id="edit-title" name="title" class="form-control" required>
+            </div>
+            <div class="form-group">
+                <label for="edit-description" class="form-label">Description</label>
+                <textarea id="edit-description" name="description" class="form-control"></textarea>
+            </div>
+            <div style="display: grid; grid-template-columns: repeat(2, 1fr); gap: 1rem;">
+                <div class="form-group">
+                    <label for="edit-priority" class="form-label">Priority</label>
+                    <select id="edit-priority" name="priority" class="form-control">
+                        <option value="low">Low</option>
+                        <option value="medium">Medium</option>
+                        <option value="high">High</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label for="edit-status" class="form-label">Status</label>
+                    <select id="edit-status" name="status" class="form-control">
+                        <option value="todo">To Do</option>
+                        <option value="inprogress">In Progress</option>
+                        <option value="done">Done</option>
+                    </select>
+                </div>
+            </div>
+            <div class="form-group">
+                <label for="edit-due-date" class="form-label">Due Date</label>
+                <input type="date" id="edit-due-date" name="due_date" class="form-control">
+            </div>
+            <div class="form-actions">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancel</button>
+                <button type="submit" class="btn btn-primary">Save Changes</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

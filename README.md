@@ -1,64 +1,50 @@
-# Reports API
+# Kanban Task Tracker
 
-A small FastAPI service that exposes a paginated `/reports` endpoint backed by a deterministic in-memory dataset.
+A beautiful, modern, responsive Kanban Task Tracker web application built using Python Flask, Jinja2 templates, and SQLite.
 
 ## Layout
 
 ```
 app/
 ├── __init__.py
-├── data.py        # Seed dataset (120 rows, deterministic)
-├── models.py      # Pydantic models — internal vs public
-├── reports.py     # Filter / sort / pagination query layer
-└── main.py        # FastAPI HTTP layer
+├── db.py            # SQLite database schema, initialization, and queries
+├── main.py          # Flask application entrypoint & routing
+├── static/
+│   ├── css/
+│   │   └── style.css # Premium, responsive CSS with Dark Mode
+│   └── js/
+│       └── app.js   # Drag-and-drop & theme toggle vanilla Javascript
+└── templates/
+    ├── base.html    # Shared header/footer layout
+    ├── board.html   # Column-based Kanban board
+    └── list.html    # TODO structured list view
 ```
 
-## Requirements
+## Features
 
-- Python 3.10+
-- pip
+- **Kanban Board View**: Column-based structure (*To Do*, *In Progress*, *Done*).
+- **Interactive Drag and Drop**: Seamlessly move tasks between columns with AJAX updates (Vanilla JS).
+- **TODO List View**: Structured list of all tasks with filtering, search, and due date sorting.
+- **Premium Aesthetics**: Harmonious custom colors, responsive grid layout, subtle hover transitions, glassmorphic elements, and full Dark Mode support.
+- **SQLite Persistence**: Tasks are persisted locally in a SQLite database (`tasks.db`).
+- **Seed Tasks**: Automatically seeds sample tasks on the first run for an interactive experience.
 
 ## Setup
 
-```bash
-git clone https://github.com/IITMBSMLOps/SpecDrivenDevelopmentBase.git
-cd SpecDrivenDevelopmentBase
+1. Create a Python virtual environment:
+   ```bash
+   python -m venv .venv
+   source .venv/bin/activate  # On Windows: .venv\Scripts\activate
+   ```
 
-python3 -m venv .venv
-source .venv/bin/activate          # Windows: .venv\Scripts\activate
+2. Install dependencies:
+   ```bash
+   pip install -e .
+   ```
 
-pip install -e .
-```
+3. Run the application:
+   ```bash
+   flask --app app.main run --port 8000
+   ```
 
-## Run the API
-
-```bash
-uvicorn app.main:app --reload --port 8000
-```
-
-Then hit it from another terminal:
-
-```bash
-curl "http://localhost:8000/health"
-curl "http://localhost:8000/reports?limit=3" | python -m json.tool
-```
-
-## Endpoints
-
-| Method | Path       | Description                                            |
-| ------ | ---------- | ------------------------------------------------------ |
-| GET    | `/health`  | Liveness probe — returns `{"status": "ok"}`.           |
-| GET    | `/reports` | Paginated list of reports with filtering and sorting.  |
-
-### `GET /reports` query parameters
-
-| Param        | Type            | Default      | Notes                                            |
-| ------------ | --------------- | ------------ | ------------------------------------------------ |
-| `status`     | enum            | —            | One of `pending`, `approved`, `rejected`, `archived`. |
-| `date_from`  | datetime (ISO)  | —            | Lower bound on `created_at` (inclusive).         |
-| `date_to`    | datetime (ISO)  | —            | Upper bound on `created_at` (inclusive).         |
-| `sort`       | string          | `created_at` | One of `id`, `title`, `status`, `owner`, `amount`, `created_at`. |
-| `descending` | bool            | `true`       | Sort direction.                                  |
-| `offset`     | int (>=0)       | `0`          | Pagination offset.                               |
-| `limit`      | int (1..200)    | `20`         | Page size.                                       |
-
+4. Open [http://localhost:8000](http://localhost:8000) in your browser.

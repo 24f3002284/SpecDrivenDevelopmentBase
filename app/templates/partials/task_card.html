@@ -1,0 +1,41 @@
+<div class="task-card" draggable="true" data-id="{{ task.id }}">
+    <div class="task-card-header">
+        <span class="task-title">{{ task.title }}</span>
+        <div class="task-actions">
+            {% if task.status != 'done' %}
+                <form action="{{ url_for('complete', task_id=task.id) }}" method="POST" style="display: inline;">
+                    <button type="submit" class="action-btn btn-complete" title="Mark Completed">✓</button>
+                </form>
+            {% endif %}
+            
+            <button type="button" class="action-btn btn-edit" 
+                    data-toggle="modal" 
+                    data-target="edit-task-modal"
+                    data-id="{{ task.id }}"
+                    data-title="{{ task.title }}"
+                    data-description="{{ task.description or '' }}"
+                    data-status="{{ task.status }}"
+                    data-priority="{{ task.priority }}"
+                    data-due-date="{{ task.due_date or '' }}"
+                    title="Edit Task">✎</button>
+                    
+            <form action="{{ url_for('delete', task_id=task.id) }}" method="POST" style="display: inline;" onsubmit="return confirm('Are you sure you want to delete this task?');">
+                <button type="submit" class="action-btn btn-delete" title="Delete Task">🗑</button>
+            </form>
+        </div>
+    </div>
+    
+    {% if task.description %}
+        <p class="task-desc">{{ task.description }}</p>
+    {% endif %}
+    
+    <div class="task-meta">
+        <span class="badge badge-{{ task.priority }}">{{ task.priority|capitalize }}</span>
+        {% if task.due_date %}
+            {% set is_overdue = task.status != 'done' and task.due_date < current_date %}
+            <span class="badge badge-date {% if is_overdue %}overdue{% endif %}" {% if is_overdue %}title="Overdue!"{% endif %}>
+                📅 {{ task.due_date }}
+            </span>
+        {% endif %}
+    </div>
+</div>

@@ -22,3 +22,9 @@ env/
 .mypy_cache/
 .coverage
 htmlcov/
+
+# SQLite Database
+*.db
+*.db-journal
+*.sqlite3
+*.sqlite

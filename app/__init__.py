@@ -1,1 +1,1 @@
-"""SDD Workshop — Reports app."""
+"""Kanban Task Tracker App."""

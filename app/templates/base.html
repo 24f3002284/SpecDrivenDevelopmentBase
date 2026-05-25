@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}Kanban Task Tracker{% endblock %}</title>
+    
+    <!-- Premium Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    
+    <!-- Link to premium stylesheet -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+
+    <!-- Header Navigation -->
+    <header>
+        <div class="header-container">
+            <a href="{{ url_for('board') }}" class="brand">
+                <span class="brand-icon">⚡</span>
+                <span>KanbanFlow</span>
+            </a>
+            
+            <nav class="nav-links">
+                <a href="{{ url_for('board') }}" class="nav-item {% if request.path == url_for('board') %}active{% endif %}">
+                    <span>📊</span> Board View
+                </a>
+                <a href="{{ url_for('list_view') }}" class="nav-item {% if request.path == url_for('list_view') %}active{% endif %}">
+                    <span>📋</span> List View
+                </a>
+            </nav>
+            
+            <div class="controls">
+                <button type="button" class="theme-toggle-btn" aria-label="Toggle theme">
+                    <span class="moon-icon">🌙</span>
+                    <span class="sun-icon">☀️</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Container -->
+    <main>
+        <!-- Flash messages container -->
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="alerts-container">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ category if category != 'error' else 'error' }}">
+                            <span>{{ message }}</span>
+                            <button type="button" class="alert-close" aria-label="Close alert">&times;</button>
+                        </div>
+                    {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
+
+        <!-- Child templates contents injected here -->
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- JavaScript script bundle -->
+    <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
